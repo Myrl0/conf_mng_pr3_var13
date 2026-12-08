@@ -35,6 +35,10 @@ class UVM:
             inst["C"] = (val >> 8) & 0x1FFFFFF
         elif a == 13:
             inst["C"] = (val >> 8) & MASK_4_BIT
+        elif a == 7:
+            c = (val >> 8) & 0x1FFF
+            inst["C"] = c - 0x2000 if c & 0x1000 else c
+            inst["D"] = (val >> 21) & MASK_4_BIT
             
         return inst
 
@@ -52,9 +56,13 @@ class UVM:
             elif a == 13:
                 addr = self.data_memory[inst["C"]]
                 self.data_memory[addr] = self.data_memory[inst["B"]]
+            elif a == 7:
+                val = self.data_memory[inst["B"]]
+                sign = 1 if val > 0 else (-1 if val < 0 else 0)
+                addr = self.data_memory[inst["D"]] + inst["C"]
+                self.data_memory[addr] = sign
                 
             pc += 1
-
     def dump_memory(self, path: str, start: int, end: int):
         """Saves a memory range to a JSON file."""
         dump = {str(addr): self.data_memory[addr] 
